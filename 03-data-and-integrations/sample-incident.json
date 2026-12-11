@@ -1,0 +1,250 @@
+{
+    "incident_id": "INC-001",
+    "title": "Delayed NGN beneficiary payouts",
+    "environment": "synthetic",
+    "corridor": "USD-USDC-NGN",
+    "investigation_window": {
+      "start": "2026-12-10T10:00:00Z",
+      "end": "2026-12-10T11:00:00Z"
+    },
+    "exchange_rate": {
+      "base": "USD",
+      "quote": "NGN",
+      "rate": 1500
+    },
+    "transactions": [
+      {
+        "transaction_id": "TXN-001",
+        "customer_id": "CUS-001",
+        "funding_usd_minor": 10000,
+        "payout_ngn_minor": 15000000,
+        "compliance": "approved",
+        "funding": "confirmed",
+        "stablecoin_transfer": "confirmed",
+        "offramp": "confirmed",
+        "payout_reference": "PAY-001",
+        "payout_status": "timeout"
+      },
+      {
+        "transaction_id": "TXN-002",
+        "customer_id": "CUS-002",
+        "funding_usd_minor": 25000,
+        "payout_ngn_minor": 37500000,
+        "compliance": "approved",
+        "funding": "confirmed",
+        "stablecoin_transfer": "confirmed",
+        "offramp": "confirmed",
+        "payout_reference": "PAY-002",
+        "payout_status": "failed"
+      },
+      {
+        "transaction_id": "TXN-003",
+        "customer_id": "CUS-003",
+        "funding_usd_minor": 15000,
+        "payout_ngn_minor": 22500000,
+        "compliance": "approved",
+        "funding": "confirmed",
+        "stablecoin_transfer": "confirmed",
+        "offramp": "confirmed",
+        "payout_reference": "PAY-003",
+        "payout_status": "successful"
+      },
+      {
+        "transaction_id": "TXN-004",
+        "customer_id": "CUS-004",
+        "funding_usd_minor": 50000,
+        "payout_ngn_minor": 75000000,
+        "compliance": "approved",
+        "funding": "confirmed",
+        "stablecoin_transfer": "confirmed",
+        "offramp": "confirmed",
+        "payout_reference": "PAY-004",
+        "payout_status": "failed"
+      },
+      {
+        "transaction_id": "TXN-005",
+        "customer_id": "CUS-005",
+        "funding_usd_minor": 20000,
+        "payout_ngn_minor": 30000000,
+        "compliance": "approved",
+        "funding": "confirmed",
+        "stablecoin_transfer": "confirmed",
+        "offramp": "confirmed",
+        "payout_reference": "PAY-005",
+        "payout_status": "successful"
+      }
+    ],
+    "events": [
+      {
+        "event_id": "EVT-001",
+        "transaction_id": "TXN-001",
+        "source": "provider_a",
+        "event_type": "compliance",
+        "occurred_at": "2026-12-10T10:00:00Z",
+        "received_at": "2026-12-10T10:00:01Z",
+        "status": "approved",
+        "source_reference": "KYC-001"
+      },
+      {
+        "event_id": "EVT-002",
+        "transaction_id": "TXN-001",
+        "source": "provider_b",
+        "event_type": "funding",
+        "occurred_at": "2026-12-10T10:01:00Z",
+        "received_at": "2026-12-10T10:01:02Z",
+        "status": "confirmed",
+        "amount_minor": 10000,
+        "currency": "USD",
+        "source_reference": "FUND-001"
+      },
+      {
+        "event_id": "EVT-003",
+        "transaction_id": "TXN-001",
+        "source": "internal_ledger",
+        "event_type": "ledger_entry",
+        "occurred_at": "2026-12-10T10:01:03Z",
+        "received_at": "2026-12-10T10:01:03Z",
+        "status": "confirmed",
+        "amount_minor": 10000,
+        "currency": "USD",
+        "message": "Customer funding posted",
+        "source_reference": "LED-001"
+      },
+      {
+        "event_id": "EVT-004",
+        "transaction_id": "TXN-001",
+        "source": "provider_c",
+        "event_type": "stablecoin_transfer",
+        "occurred_at": "2026-12-10T10:02:00Z",
+        "received_at": "2026-12-10T10:02:05Z",
+        "status": "confirmed",
+        "amount_minor": 100000000,
+        "currency": "USDC",
+        "source_reference": "CHAIN-001"
+      },
+      {
+        "event_id": "EVT-005",
+        "transaction_id": "TXN-001",
+        "source": "provider_d",
+        "event_type": "stablecoin_receipt",
+        "occurred_at": "2026-12-10T10:03:00Z",
+        "received_at": "2026-12-10T10:03:02Z",
+        "status": "confirmed",
+        "amount_minor": 100000000,
+        "currency": "USDC",
+        "source_reference": "RECEIPT-001"
+      },
+      {
+        "event_id": "EVT-006",
+        "transaction_id": "TXN-001",
+        "source": "provider_d",
+        "event_type": "conversion",
+        "occurred_at": "2026-12-10T10:04:00Z",
+        "received_at": "2026-12-10T10:04:01Z",
+        "status": "successful",
+        "amount_minor": 15000000,
+        "currency": "NGN",
+        "source_reference": "FX-001"
+      },
+      {
+        "event_id": "EVT-007",
+        "transaction_id": "TXN-001",
+        "source": "provider_e",
+        "event_type": "payout",
+        "occurred_at": "2026-12-10T10:05:00Z",
+        "received_at": "2026-12-10T10:05:30Z",
+        "status": "timeout",
+        "provider_reference": "PAY-001",
+        "error_code": "GATEWAY_TIMEOUT",
+        "source_reference": "WEBHOOK-001"
+      },
+      {
+        "event_id": "EVT-008",
+        "source": "provider_e",
+        "event_type": "provider_notice",
+        "occurred_at": "2026-12-10T10:10:00Z",
+        "received_at": "2026-12-10T10:10:10Z",
+        "status": "degraded",
+        "message": "Elevated payout processing errors",
+        "source_reference": "NOTICE-001"
+      },
+      {
+        "event_id": "EVT-009",
+        "transaction_id": "TXN-002",
+        "source": "provider_e",
+        "event_type": "payout",
+        "occurred_at": "2026-12-10T10:15:00Z",
+        "received_at": "2026-12-10T10:15:01Z",
+        "status": "failed",
+        "error_code": "PAYOUT_REJECTED",
+        "provider_reference": "PAY-002",
+        "source_reference": "WEBHOOK-002"
+      },
+      {
+        "event_id": "EVT-010",
+        "transaction_id": "TXN-003",
+        "source": "provider_e",
+        "event_type": "payout",
+        "occurred_at": "2026-12-10T10:18:00Z",
+        "received_at": "2026-12-10T10:18:30Z",
+        "status": "timeout",
+        "provider_reference": "PAY-003",
+        "source_reference": "WEBHOOK-003"
+      },
+      {
+        "event_id": "EVT-011",
+        "transaction_id": "TXN-001",
+        "source": "support",
+        "event_type": "support_ticket",
+        "occurred_at": "2026-12-10T10:25:00Z",
+        "received_at": "2026-12-10T10:25:05Z",
+        "status": "open",
+        "message": "Customer reports beneficiary has not received funds",
+        "source_reference": "TICKET-001"
+      },
+      {
+        "event_id": "EVT-012",
+        "transaction_id": "TXN-003",
+        "source": "provider_e",
+        "event_type": "payout",
+        "occurred_at": "2026-12-10T10:30:00Z",
+        "received_at": "2026-12-10T10:35:00Z",
+        "status": "successful",
+        "provider_reference": "PAY-003",
+        "source_reference": "WEBHOOK-004"
+      },
+      {
+        "event_id": "EVT-013",
+        "source": "provider_e",
+        "event_type": "provider_notice",
+        "occurred_at": "2026-12-10T10:40:00Z",
+        "received_at": "2026-12-10T10:40:05Z",
+        "status": "recovered",
+        "message": "Payout services restored",
+        "source_reference": "NOTICE-002"
+      },
+      {
+        "event_id": "EVT-014",
+        "transaction_id": "TXN-004",
+        "source": "provider_e",
+        "event_type": "payout",
+        "occurred_at": "2026-12-10T10:44:00Z",
+        "received_at": "2026-12-10T10:44:02Z",
+        "status": "failed",
+        "error_code": "PROCESSING_ERROR",
+        "provider_reference": "PAY-004",
+        "source_reference": "WEBHOOK-005"
+      },
+      {
+        "event_id": "EVT-015",
+        "transaction_id": "TXN-005",
+        "source": "provider_e",
+        "event_type": "payout",
+        "occurred_at": "2026-12-10T10:48:00Z",
+        "received_at": "2026-12-10T10:48:01Z",
+        "status": "successful",
+        "provider_reference": "PAY-005",
+        "source_reference": "WEBHOOK-006"
+      }
+    ]
+  }

@@ -1,0 +1,107 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "Payment Incident Event",
+    "description": "Normalized operational event for payment incident investigation",
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "event_id",
+      "source",
+      "event_type",
+      "occurred_at",
+      "received_at",
+      "status",
+      "source_reference"
+    ],
+    "properties": {
+      "event_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "transaction_id": {
+        "type": "string"
+      },
+      "customer_id": {
+        "type": "string"
+      },
+      "source": {
+        "enum": [
+          "provider_a",
+          "provider_b",
+          "provider_c",
+          "provider_d",
+          "provider_e",
+          "internal_ledger",
+          "transaction_store",
+          "monitoring",
+          "support"
+        ]
+      },
+      "event_type": {
+        "enum": [
+          "compliance",
+          "funding",
+          "conversion",
+          "stablecoin_transfer",
+          "stablecoin_receipt",
+          "liquidity",
+          "payout",
+          "ledger_entry",
+          "provider_notice",
+          "service_health",
+          "support_ticket",
+          "refund"
+        ]
+      },
+      "occurred_at": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "Z$"
+      },
+      "received_at": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "Z$"
+      },
+      "status": {
+        "enum": [
+          "pending",
+          "approved",
+          "submitted",
+          "confirmed",
+          "successful",
+          "failed",
+          "timeout",
+          "degraded",
+          "unavailable",
+          "recovered",
+          "open",
+          "unknown"
+        ]
+      },
+      "amount_minor": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "currency": {
+        "enum": ["USD", "USDC", "NGN"]
+      },
+      "provider_reference": {
+        "type": "string"
+      },
+      "error_code": {
+        "type": "string"
+      },
+      "message": {
+        "type": "string"
+      },
+      "source_reference": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "dependentRequired": {
+      "amount_minor": ["currency"],
+      "currency": ["amount_minor"]
+    }
+  }
