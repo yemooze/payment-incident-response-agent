@@ -8,7 +8,7 @@ Reduce the time required to investigate and resolve cross-border payment inciden
 
 Cross-border remittance platforms depend on multiple providers across compliance, funding, custody, stablecoin conversion and local payouts.
 
-When a disruption occurs, operations teams manually reconcile provider notices, transaction records, webhook events, ledger entries and support tickets to determine where a payment stalled, which customers are affected and what action is appropriate.
+When a disruption occurs, operations teams manually reconcile provider notices, transaction records, webhook events, ledger entries and support tickets to determine where a payment stalled/failed, which customers are affected and what action is appropriate.
 
 Fragmented information increases resolution time, operational costs and financial risk.
 
@@ -16,7 +16,7 @@ Fragmented information increases resolution time, operational costs and financia
 
 | User               | Primary Need                                               |
 | ------------------ | ---------------------------------------------------------- |
-| Incident Lead      | Identify the incident scope and authorize remediation      |
+| TPM/Incident Lead  | Identify the incident scope and authorize remediation      |
 | Payment Operations | Locate stalled funds and reconcile transaction states      |
 | Engineering        | Isolate failing services and integration dependencies      |
 | Customer Support   | Obtain verified customer impact and communication guidance |
