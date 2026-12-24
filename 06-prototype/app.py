@@ -1,10 +1,14 @@
 import json
+import sqlite3
+
 from pathlib import Path
 from datetime import datetime
 
 import pandas as pd
 import streamlit as st
+
 from jsonschema import Draft202012Validator, FormatChecker
+from database import load_incident
 # Application configuration
 
 st.set_page_config(
@@ -14,21 +18,34 @@ st.set_page_config(
 )
 # Define project file paths
 
+# Define project file paths
+
 ROOT = Path(__file__).resolve().parents[1]
 
-DATA_PATH = ROOT / "03-data-and-integrations" / "sample-incident.json"
-
-SCHEMA_PATH = ROOT / "03-data-and-integrations" / "event-schema.json"
-# Load incident data
-
-def load_incident():
-    with DATA_PATH.open(encoding="utf-8") as file:
-        incident = json.load(file)
-
-    return incident
+SCHEMA_PATH = (
+    ROOT
+    / "03-data-and-integrations"
+    / "event-schema.json"
+)
 
 
-incident = load_incident()
+# Retrieve incident from SQLite
+
+INCIDENT_ID = "INC-001"
+
+try:
+    incident = load_incident(INCIDENT_ID)
+
+except sqlite3.Error:
+    st.error(
+        "Unable to access the incident database. "
+        "Verify the database connection and initialization."
+    )
+    st.stop()
+
+except ValueError as error:
+    st.error(f"Unable to load incident: {error}")
+    st.stop()
 # Validate incident events
 
 with SCHEMA_PATH.open(encoding="utf-8") as file:
@@ -260,6 +277,12 @@ for source in providers:
 # Application header
 
 st.title("Payment Incident Response Agent")
+st.caption(
+    f"Incident: {incident['incident_id']} | "
+    "Data source: SQLite | "
+    "Access: Read-only | "
+    "Environment: Synthetic"
+)
 
 st.caption(
     "Cross-border payment investigation and remediation"
