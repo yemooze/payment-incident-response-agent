@@ -9,6 +9,7 @@ import streamlit as st
 
 from jsonschema import Draft202012Validator, FormatChecker
 from database import load_incident
+from investigation import build_evidence, assess_recovery
 from reviews import review, follow_up, audit_log
 
 # Application configuration
@@ -278,111 +279,229 @@ for source in providers:
 
 # Application header
 
-st.title("Payment Incident Response Agent")
+# Application header
+
+window = incident["investigation_window"]
+
+start = pd.to_datetime(
+    window["start"],
+    utc=True
+)
+
+end = pd.to_datetime(
+    window["end"],
+    utc=True
+)
+
+corridor = incident["corridor"].replace("-", " → ")
+
+
+# Incident identification
+
+# Application title and demo badge
+
+# Application title and demo badge
+
+st.html("""
+<div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+    <h1 style="margin:0; padding:0; font-size:38px; font-weight:700;">
+        Payment Incident Response Agent
+    </h1>
+    <span style="
+        background-color:rgba(39,234,230,0.10);
+        color:#27EAE6;
+        border:1px solid rgba(39,234,230,0.35);
+        border-radius:6px;
+        padding:4px 10px;
+        font-size:12px;
+        font-weight:600;
+        letter-spacing:1px;">
+        DEMO
+    </span>
+</div>
+""")
+
+# Incident description
+
+incident_title = incident["title"].replace(
+    "NGN beneficiary payouts",
+    "Naira Payouts"
+)
+
+st.subheader(f"Suspected Incident: {incident_title}")
+
 st.caption(
-    f"Incident: {incident['incident_id']} | "
-    "Data source: SQLite | "
-    "Access: Read-only | "
-    "Environment: Synthetic"
+    f"{incident['incident_id']}  ·  "
+    f"{corridor}  ·  "
+    f"{start:%d %b %Y, %H:%M}–{end:%H:%M} UTC"
 )
 
-st.caption(
-    "Cross-border payment investigation and remediation"
-)
 
-st.divider()
+# Executive investigation summary
 
-st.subheader("Incident Investigation Console")
+with st.container(border=True):
 
-# Display incident information
+    st.subheader("Should we close this incident?")
 
-st.success("Incident data loaded and events validated.")
+    if recovery_conflicts:
 
-st.subheader(
-    f"{incident['incident_id']} | {incident['title']}"
-)
+        conflict = recovery_conflicts[0]
 
-st.write(
-    f"**Payment Corridor:** {incident['corridor']}"
-)
+        st.warning(
+            f"**Keep the investigation open.** "
+            f"{conflict['Provider']} reported recovery at "
+            f"{conflict['Recovery Time']:%H:%M} UTC "
+            f"({conflict['Recovery Notice']}). "
+            f"{conflict['Transaction']} had a payout "
+            f"disruption at "
+            f"{conflict['Failure Time']:%H:%M} UTC "
+            f"({conflict['Failure Event']})."
+        )
 
-st.write(
-    f"**Environment:** {incident['environment'].title()}"
-)
+    else:
 
-st.write(
-    f"**Investigation Start:** "
-    f"{incident['investigation_window']['start']}"
-)
+        st.info(
+            "Verify settlement and sustained recovery "
+            "before closure."
+        )
 
-st.write(
-    f"**Investigation End:** "
-    f"{incident['investigation_window']['end']}"
-)
+    st.caption(
+        f"{len(payments)} payments reviewed  ·  "
+        f"{len(timeline)} timeline events  ·  "
+        "Incident lead review required"
+    )
 
-st.divider()
 
-# Display initial metrics
+    # Display supporting investigation evidence
 
-col1, col2 = st.columns(2)
+    with st.expander(
+        "Review Provider E evidence and guidance"
+    ):
 
-col1.metric(
-    "Transactions Investigated",
-    len(incident["transactions"])
-)
+        evidence = build_evidence(incident)
 
-col2.metric(
-    "Evidence Events",
-    len(incident["events"])
-)
-# Customer impact dashboard
+        st.write(
+            assess_recovery(evidence)
+        )
 
-st.divider()
+        st.dataframe(
+            evidence["events"],
+            hide_index=True
+        )
 
-st.subheader("Customer Impact")
+        st.markdown(
+            evidence["playbook"]
+        )
 
-col1, col2, col3, col4 = st.columns(4)
 
-col1.metric(
-    "Affected Customers",
-    affected["Customer ID"].nunique()
-)
+# Customer impact metrics
 
-col2.metric(
-    "Unresolved Customers",
-    unresolved["Customer ID"].nunique()
-)
+# Customer impact metrics
 
-col3.metric(
-    "Recovered Customers",
-    recovered["Customer ID"].nunique()
-)
+def impact_card(label, value, color):
 
-col4.metric(
-    "Requires Review",
-    requires_review["Customer ID"].nunique()
-)
+    st.html(f"""
+    <div style="
+        background-color:rgba(255,255,255,0.025);
+        border:1px solid rgba(255,255,255,0.18);
+        border-radius:12px;
+        padding:20px 24px;
+        min-height:130px;
+        box-sizing:border-box;">
 
-# Financial exposure dashboard
+        <div style="
+            display:flex;
+            align-items:center;
+            gap:10px;
+            font-size:16px;
+            font-weight:500;">
 
-st.divider()
+            <span style="
+                height:10px;
+                width:10px;
+                border-radius:50%;
+                background-color:{color};
+                flex-shrink:0;">
+            </span>
+
+            {label}
+        </div>
+
+        <div style="
+            font-size:42px;
+            font-weight:600;
+            color:{color};
+            margin-top:8px;">
+            {value}
+        </div>
+
+    </div>
+    """)
+
+
+# Create four dashboard columns
+
+a, b, c, d = st.columns(4)
+
+
+# Affected customers
+
+with a:
+    impact_card(
+        "Affected customers",
+        affected["Customer ID"].nunique(),
+        "#F5F5F5"
+    )
+
+
+# Unresolved customers
+
+with b:
+    impact_card(
+        "Unresolved customers",
+        unresolved["Customer ID"].nunique(),
+        "#FF6B6B"
+    )
+
+
+# Recovered customers
+
+with c:
+    impact_card(
+        "Recovered customers",
+        recovered["Customer ID"].nunique(),
+        "#4ADE80"
+    )
+
+
+# Customers requiring verification
+
+with d:
+    impact_card(
+        "Needs verification",
+        requires_review["Customer ID"].nunique(),
+        "#FBBF24"
+    )
+
+
+# Financial exposure metrics
 
 st.subheader("Financial Exposure")
 
-col1, col2 = st.columns(2)
-
-col1.metric(
-    "Unresolved Payout Value",
+left, right = st.columns(2, border=True)
+left.metric(
+    "Unresolved payout value",
     f"₦{exposure_ngn:,.2f}"
 )
 
-col2.metric(
-    "Associated Funding Value",
+right.metric(
+    "Associated funding value",
     f"${exposure_usd:,.2f}"
 )
 
 st.caption(
-    "Refund eligibility requires independent financial reconciliation."
+    "Both values refer to the same unresolved payments. "
+    "Refund eligibility requires separate reconciliation."
 )
 
 if not requires_review.empty:
@@ -401,8 +520,7 @@ st.caption(
     "Operational signals across payment dependencies"
 )
 
-col1, col2, col3 = st.columns(3)
-
+col1, col2, col3 = st.columns(3, border=True)
 col1.metric(
     "Providers Monitored",
     len(provider_health)
@@ -423,8 +541,54 @@ col3.metric(
     len(recovery_conflicts)
 )
 
+# Prepare provider health indicators
+
+health_display = provider_health.copy()
+
+# Define investigation priority
+
+priority = {
+    "Disruption observed": 1,
+    "Insufficient evidence": 2,
+    "No observed errors": 3
+}
+
+# Prioritize providers requiring attention
+
+health_display["Priority"] = (
+    health_display["Assessment"].map(priority)
+)
+
+health_display = health_display.sort_values(
+    by=["Priority", "Disruption Signals"],
+    ascending=[True, False],
+    kind="stable"
+)
+
+# Define visual status indicators
+
+status_indicators = {
+    "Disruption observed": "🔴 Disruption observed",
+    "Insufficient evidence": "🟡 Insufficient evidence",
+    "No observed errors": "🟢 No observed errors"
+}
+
+# Apply visual indicators
+
+health_display["Assessment"] = (
+    health_display["Assessment"].replace(status_indicators)
+)
+
+# Remove internal sorting column
+
+health_display = health_display.drop(
+    columns=["Priority"]
+)
+
+# Display provider health table
+
 st.dataframe(
-    provider_health,
+    health_display,
     width="stretch",
     hide_index=True
 )
