@@ -8,7 +8,9 @@ import pandas as pd
 import streamlit as st
 
 from jsonschema import Draft202012Validator, FormatChecker
-from database import load_incident
+from database import DB, import_sample, load_incident
+from tempfile import TemporaryDirectory
+import os
 from investigation import build_evidence, assess_recovery
 from reviews import review, follow_up, audit_log
 
@@ -31,6 +33,33 @@ SCHEMA_PATH = (
     / "event-schema.json"
 )
 
+# Initialise the incident database automatically
+
+@st.cache_resource
+def initialise_database():
+
+    if not DB.exists():
+        import_sample()
+
+    return DB
+
+
+initialise_database()
+
+# Create independent visitor review sessions
+
+if os.getenv("LOCAL_REVIEWS") != "1":
+
+    if "review_workspace" not in st.session_state:
+
+        st.session_state["review_workspace"] = (
+            TemporaryDirectory()
+        )
+
+    st.session_state["review_db"] = (
+        Path(st.session_state["review_workspace"].name)
+        / "reviews.db"
+    )
 
 # Retrieve incident from SQLite
 
