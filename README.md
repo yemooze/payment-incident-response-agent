@@ -1,5 +1,7 @@
 # Payment Incident Response Agent
 
+[![Launch Live Demo](https://img.shields.io/badge/Launch_Live_Demo-020035?style=for-the-badge&logo=streamlit&logoColor=27EAE6)](https://payment-incident-response-agent.streamlit.app/)
+
 An evidence-driven investigation and decision-support system for
 cross-border payment operations.
 
