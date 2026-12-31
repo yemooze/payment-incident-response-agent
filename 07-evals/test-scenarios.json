@@ -1,0 +1,9 @@
+{
+    "INC-001": {
+      "unique_events": 15,
+      "unresolved_usd": "$850.00",
+      "unresolved_ngn": "₦1,275,000.00",
+      "recovery_notice": "EVT-013",
+      "later_failure": "EVT-014"
+    }
+  }
