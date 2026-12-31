@@ -80,18 +80,74 @@ def build_evidence(incident):
 
 # Test evidence retrieval
 
+# Assess provider recovery using deterministic rules
+
+# Assess provider recovery using deterministic rules
+
+def assess_recovery(evidence):
+
+    events = evidence["events"]
+
+    # Identify provider status announcements
+
+    notices = [
+        e for e in events
+        if e["event_type"] == "provider_notice"
+    ]
+
+    # Check whether recovery has been announced
+
+    if not notices or notices[-1]["status"] != "recovered":
+        return (
+            "Recovery unconfirmed. "
+            "Request an updated provider status."
+        )
+
+    # Retrieve the latest recovery announcement
+
+    notice = notices[-1]
+
+    # Detect payout disruptions after recovery
+
+    issues = [
+        e["event_id"] for e in events
+        if e["event_type"] == "payout"
+        and e["status"] in ("failed", "timeout")
+        and e["occurred_at"] > notice["occurred_at"]
+    ]
+
+    # Assess whether recovery is sustained
+
+    if not issues:
+        return (
+            "No later issues observed. "
+            "Verify sustained recovery before closure."
+        )
+
+    # Generate evidence-backed recommendation
+
+    return (
+        f"Conflicting signals. Recovery notice "
+        f"{notice['event_id']} "
+        f"was followed by payout issues "
+        f"{', '.join(issues)}.\n"
+        "Keep the investigation open. "
+        "Request settlement evidence."
+    )
+
+
+# Execute the investigation
+
 if __name__ == "__main__":
 
     evidence = build_evidence(
         load_incident("INC-001")
     )
 
-    print(evidence["playbook"].splitlines()[0])
+    print(
+        "Rules-based draft | Incident lead review required"
+    )
 
-    for e in evidence["events"]:
-        print(
-            e["event_id"],
-            e["occurred_at"],
-            e["status"]
-        )
-        
+    print(assess_recovery(evidence))
+
+    print(evidence["playbook"].splitlines()[0])

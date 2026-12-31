@@ -9,6 +9,8 @@ import streamlit as st
 
 from jsonschema import Draft202012Validator, FormatChecker
 from database import load_incident
+from reviews import review, follow_up, audit_log
+
 # Application configuration
 
 st.set_page_config(
@@ -531,6 +533,382 @@ if not delayed_events.empty:
 
 st.divider()
 
+# Define remediation recommendations
+
+actions = {
+
+    ("Uncertain", "timeout"): (
+        "RB-005",
+        "Payment Operations",
+        "Check beneficiary credit and reconcile settlement. "
+        "Hold retries and refunds."
+    ),
+
+    ("Failed", "failed"): (
+        "RB-006",
+        "Payment Operations",
+        "Verify final status, funds location and prior "
+        "attempts before proposing a retry or refund."
+    ),
+
+    ("Recovered", "successful"): (
+        "RB-007",
+        "Reconciliation Operations",
+        "Confirm beneficiary credit and reconcile balances. "
+        "Do not retry."
+    ),
+}
+
+
+# Generate transaction-specific recommendations
+
+drafts = []
+
+for payment in payment_records:
+
+    impact = payment["Impact"]
+
+    # Exclude unaffected transactions
+
+    if impact == "Unaffected":
+        continue
+
+    # Match payment outcome to remediation rules
+
+    rule, owner, action = actions.get(
+        (impact, payment["Payout Status"]),
+
+        (
+            "Manual review",
+            "Incident Lead",
+            "Resolve missing or conflicting evidence. "
+            "Hold financial action."
+        )
+    )
+
+    # Prepare remediation record
+
+    drafts.append({
+        "Transaction": payment["Transaction ID"],
+        "Customer": payment["Customer ID"],
+        "Impact": impact,
+        "Runbook": rule,
+        "Owner": owner,
+        "Next step": action
+    })
+
+
+# Display remediation recommendations
+
+st.subheader("Remediation Recommendations")
+
+st.caption(
+    "Rules-based recommendations derived from payment "
+    "outcomes and internal remediation playbooks."
+)
+
+st.warning(
+    "Draft recommendations only. Incident lead verification "
+    "is required before customer communication or "
+    "financial intervention."
+)
+
+if drafts:
+
+    remediation_table = pd.DataFrame(drafts)
+
+    st.metric(
+        "Transactions requiring review",
+        len(drafts)
+    )
+
+    st.dataframe(
+        remediation_table,
+        width="stretch",
+        hide_index=True
+    )
+
+else:
+
+    st.success(
+        "No transactions currently require intervention."
+    )
+
+st.divider()
+
+# Human verification and approval
+
+st.subheader("Incident Lead Review")
+
+st.caption(
+    "Review individual remediation proposals "
+    "and record your decision."
+)
+
+st.info(
+    "Demo mode. Approval records a review decision only. "
+    "No payments, refunds or messages are executed."
+)
+
+if drafts:
+
+    # Select the transaction for review
+
+    selected_txn = st.selectbox(
+        "Select transaction",
+        [d["Transaction"] for d in drafts]
+    )
+
+    selected_draft = next(
+        d for d in drafts
+        if d["Transaction"] == selected_txn
+    )
+    # Load the latest recommendation version
+
+    original = selected_draft
+
+    selected_draft, updates = follow_up(
+        incident,
+        original
+    )
+    # Display recommendation details
+
+    st.write(
+        "**Customer:**",
+        selected_draft["Customer"]
+    )
+
+    st.write(
+        "**Impact:**",
+        selected_draft["Impact"]
+    )
+
+    st.write(
+        "**Responsible team:**",
+        selected_draft["Owner"]
+    )
+
+    st.write(
+        "**Runbook:**",
+        selected_draft["Runbook"]
+    )
+
+    st.write(
+        "**Recommended action:**",
+        selected_draft["Next step"]
+    )
+
+    # Retrieve decision history
+
+    version, history = review(
+        incident,
+        selected_draft
+    )
+
+    current = next(
+        (
+            row for row in history
+            if row["version"] == version
+        ),
+        None
+    )
+
+    st.caption(
+        f"Recommendation version: {version[:12]}"
+    )
+
+    # Display the current review status
+
+    if current:
+
+        st.info(
+            f"Decision recorded: {current['decision']} "
+            f"by {current['reviewer']}"
+        )
+
+        st.write(
+            "**Decision rationale:**",
+            current["note"]
+        )
+
+    else:
+
+        st.warning("Pending incident lead review")
+
+        # Capture the human decision
+
+        with st.form(
+            key=f"review_{version}"
+        ):
+
+            reviewer = st.text_input(
+                "Reviewer name"
+            )
+
+            decision = st.selectbox(
+                "Decision",
+                [
+                    "Select a decision",
+                    "Approve plan",
+                    "Reject",
+                    "Request revision"
+                ]
+            )
+
+            note = st.text_area(
+                "Decision rationale"
+            )
+
+            submitted = st.form_submit_button(
+                "Record Decision"
+            )
+
+            if submitted:
+
+                try:
+
+                    review(
+                        incident,
+                        selected_draft,
+                        decision,
+                        reviewer,
+                        note
+                    )
+
+                except ValueError as error:
+
+                    st.error(str(error))
+
+                except sqlite3.IntegrityError:
+
+                    st.error(
+                        "A decision already exists "
+                        "for this version."
+                    )
+
+                else:
+
+                    st.rerun()
+
+    # Display the decision audit trail
+
+    # Investigation update controls
+
+    st.divider()
+
+    st.subheader("Investigation Updates")
+
+    st.caption(
+        "Notes preserve the current decision. "
+        "New evidence and revisions reopen review."
+    )
+
+    for kind, label in [
+
+        ("Note", "Add Investigation Note"),
+
+        ("Evidence", "Submit New Evidence"),
+
+        ("Revision", "Revise Recommendation")
+
+    ]:
+
+        with st.expander("＋ " + label):
+
+            with st.form(
+                f"{kind}_{version}_{len(updates)}"
+            ):
+
+                author = st.text_input(
+                    "Your name"
+                )
+
+                detail = st.text_area(
+                    label,
+
+                    value=(
+                        selected_draft["Next step"]
+                        if kind == "Revision"
+                        else ""
+                    ),
+
+                    help=(
+                        "Include the evidence reference "
+                        "and a summary of your findings."
+                        if kind == "Evidence"
+                        else None
+                    )
+                )
+
+                if st.form_submit_button(
+                    "Save " + kind.lower()
+                ):
+
+                    try:
+
+                        follow_up(
+                            incident,
+                            original,
+                            (
+                                kind,
+                                author,
+                                detail,
+                                selected_draft.get(
+                                    "Update ID"
+                                )
+                            )
+                        )
+
+                    except ValueError as error:
+
+                        st.error(str(error))
+
+                    else:
+
+                        st.rerun()
+
+
+    # Consolidated decision audit trail
+
+    st.divider()
+
+    st.subheader("Decision Audit Trail")
+
+    scope = st.radio(
+        "Show history",
+        [
+            "Selected transaction",
+            "All incident activity"
+        ],
+        horizontal=True
+    )
+
+    records = audit_log(
+        incident["incident_id"],
+
+        selected_txn
+        if scope == "Selected transaction"
+        else None
+    )
+
+    if records:
+
+        st.dataframe(
+            records,
+            hide_index=True
+        )
+
+    else:
+
+        st.info("No activity yet.")
+
+else:
+
+    st.info(
+        "No recommendations awaiting review."
+    )
+
+st.divider()
 st.subheader("Data Explorer")
 
 tab1, tab2, tab3, tab4 = st.tabs([
