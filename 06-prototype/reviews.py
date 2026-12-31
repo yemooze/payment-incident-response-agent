@@ -1,5 +1,6 @@
 # Import required libraries
 
+import streamlit as st
 import hashlib
 import json
 import sqlite3
@@ -40,7 +41,7 @@ def review(
 
     # Connect to the review database
 
-    with closing(sqlite3.connect(LOG)) as db:
+    with closing(sqlite3.connect(st.session_state.get("review_db", LOG))) as db:
 
         # Create the audit table
 
@@ -125,7 +126,7 @@ def follow_up(incident, draft, change=None):
 
     active = draft.copy()
 
-    with closing(sqlite3.connect(LOG)) as db, db:
+    with closing(sqlite3.connect(st.session_state.get("review_db", LOG))) as db, db:
 
         db.row_factory = sqlite3.Row
 
@@ -225,7 +226,7 @@ def follow_up(incident, draft, change=None):
 
 def audit_log(key, txn=None):
 
-    with closing(sqlite3.connect(LOG)) as db:
+    with closing(sqlite3.connect(st.session_state.get("review_db", LOG))) as db:
 
         db.row_factory = sqlite3.Row
 
